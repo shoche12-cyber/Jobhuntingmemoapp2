@@ -2,8 +2,14 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>デリバリー3社統合・最大売上シミュレーター</title>
+    <!-- iPhone ホーム画面追加用メタタグ -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="売上シミュ">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -95,24 +101,51 @@
 
     <!-- ヘッダー -->
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-gradient-to-tr from-emerald-400 via-indigo-500 to-rose-500 p-2 rounded-xl shadow-inner">
-                    <i class="fa-solid fa-motorcycle text-white text-lg"></i>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <div class="bg-gradient-to-tr from-emerald-400 via-indigo-500 to-rose-500 p-2 rounded-xl shadow-inner shrink-0">
+                    <i class="fa-solid fa-motorcycle text-white text-base sm:text-lg"></i>
                 </div>
-                <div>
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">デリバリー3社統合・最大売上シミュレーター</h1>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-bold tracking-tight leading-tight truncate">デリバリー3社統合・最大売上シミュレーター</h1>
                     <p class="text-[11px] text-slate-400 hidden sm:block">Uber Eats × Rocket Now × 出前館 最適稼働＆クエスト戦略分析</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-2">
-                <button onclick="resetToDefaults()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+            <div class="flex items-center space-x-2 shrink-0">
+                <span id="saveStatusBadge" class="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-slate-800/90 px-2.5 py-1.5 rounded-lg border border-slate-700/80 transition-opacity duration-300">
+                    <i class="fa-solid fa-cloud-check"></i>
+                    <span>自動保存済み</span>
+                </span>
+                <button type="button" onclick="openResetModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span class="hidden sm:inline">初期値に戻す</span>
                 </button>
             </div>
         </div>
     </header>
+
+    <!-- リセット確認モーダル（alert/confirmの代替） -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">設定を初期値に戻しますか？</h3>
+                    <p class="text-xs text-slate-500">保存されている入力データがリセットされます。</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5">
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                    キャンセル
+                </button>
+                <button type="button" onclick="confirmResetToDefaults()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition">
+                    リセット実行
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- メインコンテンツ -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -147,7 +180,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">対象期間（日数）</label>
-                            <select id="daysCount" onchange="runSimulation()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="daysCount" onchange="onInputChanged()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <option value="1">1日間（単日）</option>
                                 <option value="2">2日間</option>
                                 <option value="3" selected>3日間（金〜日）</option>
@@ -158,13 +191,13 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
-                            <select id="startHour" onchange="validateHours(); runSimulation()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="startHour" onchange="validateHours(); onInputChanged()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <!-- JSで生成 -->
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">終了時間</label>
-                            <select id="endHour" onchange="validateHours(); runSimulation()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="endHour" onchange="validateHours(); onInputChanged()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                 <!-- JSで生成 -->
                             </select>
                         </div>
@@ -195,7 +228,7 @@
                             </span>
                         </div>
                         <div>
-                            <input type="range" id="uberPace" min="1.0" max="6.0" step="0.1" value="4.0" oninput="syncSlider('uberPace', 'uberPaceVal'); runSimulation()" class="w-full slider-uber">
+                            <input type="range" id="uberPace" min="1.0" max="6.0" step="0.1" value="4.0" oninput="syncSlider('uberPace', 'uberPaceVal'); onInputChanged()" class="w-full slider-uber">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
                                 <span>1.0件</span>
                                 <span>標準 4.0件</span>
@@ -205,11 +238,11 @@
                         <div class="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">通常時 単価(円)</label>
-                                <input type="number" id="uberBaseNormal" value="480" step="10" min="200" max="2000" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
+                                <input type="number" id="uberBaseNormal" value="480" step="10" min="200" max="2000" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">ピーク時 単価(円)</label>
-                                <input type="number" id="uberBasePeak" value="600" step="10" min="200" max="2500" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
+                                <input type="number" id="uberBasePeak" value="600" step="10" min="200" max="2500" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
                             </div>
                         </div>
                     </div>
@@ -226,7 +259,7 @@
                             </span>
                         </div>
                         <div>
-                            <input type="range" id="rocketPace" min="1.0" max="6.0" step="0.1" value="3.0" oninput="syncSlider('rocketPace', 'rocketPaceVal'); runSimulation()" class="w-full slider-rocket">
+                            <input type="range" id="rocketPace" min="1.0" max="6.0" step="0.1" value="3.0" oninput="syncSlider('rocketPace', 'rocketPaceVal'); onInputChanged()" class="w-full slider-rocket">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
                                 <span>1.0件</span>
                                 <span>標準 3.0件</span>
@@ -236,11 +269,11 @@
                         <div class="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">ベース単価(円)</label>
-                                <input type="number" id="rocketBase" value="580" step="10" min="200" max="2000" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
+                                <input type="number" id="rocketBase" value="580" step="10" min="200" max="2000" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">アカウントランク</label>
-                                <select id="rocketRank" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-indigo-800 h-[34px]">
+                                <select id="rocketRank" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-indigo-800 h-[34px]">
                                     <option value="0">フレンズ (+0%)</option>
                                     <option value="0.10">グリーン (+10%)</option>
                                     <option value="0.15">ブルー (+15%)</option>
@@ -268,7 +301,7 @@
                             </span>
                         </div>
                         <div>
-                            <input type="range" id="demaePace" min="1.0" max="6.0" step="0.1" value="3.5" oninput="syncSlider('demaePace', 'demaePaceVal'); runSimulation()" class="w-full slider-demaecan">
+                            <input type="range" id="demaePace" min="1.0" max="6.0" step="0.1" value="3.5" oninput="syncSlider('demaePace', 'demaePaceVal'); onInputChanged()" class="w-full slider-demaecan">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
                                 <span>1.0件</span>
                                 <span>標準 3.5件</span>
@@ -278,11 +311,11 @@
                         <div class="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">通常時 単価(円)</label>
-                                <input type="number" id="demaeBaseNormal" value="600" step="10" min="200" max="2500" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
+                                <input type="number" id="demaeBaseNormal" value="600" step="10" min="200" max="2500" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">ピーク時 単価(円)</label>
-                                <input type="number" id="demaeBasePeak" value="720" step="10" min="200" max="3000" onchange="runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
+                                <input type="number" id="demaeBasePeak" value="720" step="10" min="200" max="3000" onchange="onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800">
                             </div>
                         </div>
                     </div>
@@ -306,7 +339,7 @@
                                     ☀️ 昼ピーククエスト（11:00〜15:00 / 4h）
                                 </label>
                             </div>
-                            <select id="uberLunchPeakPattern" onchange="togglePeakPatternUI('Lunch'); runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">
+                            <select id="uberLunchPeakPattern" onchange="togglePeakPatternUI('Lunch'); onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">
                                 <option value="patternA" selected>パターンA: 3回 × 4段階（計12回）</option>
                                 <option value="patternB">パターンB: 6回 ＋ 3回 ＋ 3回（計12回）</option>
                             </select>
@@ -316,7 +349,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold text-slate-600">1段階目 (3回の乗車):</span>
                                     <div class="flex items-center gap-1">
-                                        <input type="number" id="lunchA_r1" value="260" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchA_r1" value="260" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -324,7 +357,7 @@
                                     <span class="text-xs font-semibold text-slate-600">2段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="lunchA_r2" value="410" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchA_r2" value="410" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -332,7 +365,7 @@
                                     <span class="text-xs font-semibold text-slate-600">3段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="lunchA_r3" value="630" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchA_r3" value="630" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -340,7 +373,7 @@
                                     <span class="text-xs font-semibold text-slate-600">4段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="lunchA_r4" value="620" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchA_r4" value="620" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -351,7 +384,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold text-slate-600">1段階目 (6回の乗車):</span>
                                     <div class="flex items-center gap-1">
-                                        <input type="number" id="lunchB_r1" value="670" step="10" min="0" max="10000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchB_r1" value="670" step="10" min="0" max="10000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -359,7 +392,7 @@
                                     <span class="text-xs font-semibold text-slate-600">2段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="lunchB_r2" value="630" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchB_r2" value="630" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -367,7 +400,7 @@
                                     <span class="text-xs font-semibold text-slate-600">3段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="lunchB_r3" value="620" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="lunchB_r3" value="620" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -381,7 +414,7 @@
                                     🌙 夜ピーククエスト（16:00〜21:30 / 5.5h）
                                 </label>
                             </div>
-                            <select id="uberDinnerPeakPattern" onchange="togglePeakPatternUI('Dinner'); runSimulation()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">
+                            <select id="uberDinnerPeakPattern" onchange="togglePeakPatternUI('Dinner'); onInputChanged()" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">
                                 <option value="patternA" selected>パターンA: 3回 × 4段階（計12回）</option>
                                 <option value="patternB">パターンB: 6回 ＋ 3回 ＋ 3回（計12回）</option>
                             </select>
@@ -391,7 +424,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold text-slate-600">1段階目 (3回の乗車):</span>
                                     <div class="flex items-center gap-1">
-                                        <input type="number" id="dinnerA_r1" value="350" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerA_r1" value="350" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -399,7 +432,7 @@
                                     <span class="text-xs font-semibold text-slate-600">2段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="dinnerA_r2" value="550" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerA_r2" value="550" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -407,7 +440,7 @@
                                     <span class="text-xs font-semibold text-slate-600">3段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="dinnerA_r3" value="800" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerA_r3" value="800" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -415,7 +448,7 @@
                                     <span class="text-xs font-semibold text-slate-600">4段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="dinnerA_r4" value="850" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerA_r4" value="850" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -426,7 +459,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold text-slate-600">1段階目 (6回の乗車):</span>
                                     <div class="flex items-center gap-1">
-                                        <input type="number" id="dinnerB_r1" value="900" step="10" min="0" max="10000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerB_r1" value="900" step="10" min="0" max="10000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -434,7 +467,7 @@
                                     <span class="text-xs font-semibold text-slate-600">2段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="dinnerB_r2" value="800" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerB_r2" value="800" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -442,7 +475,7 @@
                                     <span class="text-xs font-semibold text-slate-600">3段階目 (+3回の乗車):</span>
                                     <div class="flex items-center gap-1">
                                         <span class="text-xs text-slate-400 font-bold">+</span>
-                                        <input type="number" id="dinnerB_r3" value="850" step="10" min="0" max="5000" onchange="runSimulation()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
+                                        <input type="number" id="dinnerB_r3" value="850" step="10" min="0" max="5000" onchange="onInputChanged()" class="w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-emerald-700 text-right">
                                         <span class="text-xs text-slate-500 font-bold">円</span>
                                     </div>
                                 </div>
@@ -456,13 +489,13 @@
                                 </label>
                                 <div class="flex items-center gap-1.5 mt-1">
                                     <span class="text-[10px] text-slate-500">発生時間:</span>
-                                    <input type="number" id="uberRainHours" value="4" min="0" max="24" onchange="runSimulation()" class="w-12 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-center">
+                                    <input type="number" id="uberRainHours" value="4" min="0" max="24" onchange="onInputChanged()" class="w-12 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-center">
                                     <span class="text-[10px] text-slate-500">時間/日</span>
                                 </div>
                             </div>
                             <div class="relative">
                                 <span class="absolute left-2.5 top-1.5 text-xs text-slate-400 font-bold">+</span>
-                                <input type="number" id="uberRainQuestPerOrder" value="0" step="25" min="0" max="1000" onchange="runSimulation()" class="w-28 rounded-lg border border-slate-300 bg-white pl-6 pr-7 py-1.5 text-sm font-bold text-slate-800 text-right">
+                                <input type="number" id="uberRainQuestPerOrder" value="0" step="25" min="0" max="1000" onchange="onInputChanged()" class="w-28 rounded-lg border border-slate-300 bg-white pl-6 pr-7 py-1.5 text-sm font-bold text-slate-800 text-right">
                                 <span class="absolute right-2.5 top-2 text-xs text-slate-500">円</span>
                             </div>
                         </div>
@@ -508,10 +541,10 @@
                         <div class="sm:col-span-7">
                             <p class="text-xs text-slate-400 font-medium mb-1">推奨クエスト選択＆最適ミックス戦略</p>
                             <h3 class="text-xl sm:text-2xl font-black tracking-tight text-white mb-1" id="bestPlanTitle">
-                                Uber 75回クエスト選択 ＋ 3社ハイブリッド
+                                Uber 70回クエスト選択 ＋ 3社ハイブリッド
                             </h3>
                             <p class="text-xs text-emerald-300 font-medium leading-relaxed" id="bestPlanInsight">
-                                130回全ツッパよりも、75回に抑えてオフピークをRocket Now・出前館に回すことで売上が最大化します。
+                                130回全ツッパよりも、70回に抑えてオフピークをRocket Now・出前館に回すことで売上が最大化します。
                             </p>
                         </div>
                         <div class="sm:col-span-5 bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/15 text-right">
@@ -624,6 +657,8 @@
         // ==========================================
         // 状態管理・初期データ定義（20件〜130件の10件刻み）
         // ==========================================
+        const STORAGE_KEY = 'delivery_optimizer_state_v1';
+
         const DEFAULT_QUEST_REWARDS = {
             20: 1200,
             30: 2000,
@@ -639,6 +674,15 @@
             130: 21000
         };
 
+        const DEFAULT_DEMAND_MULTIPLIERS = {
+            morning: 0.75,   // 08:00 - 10:59
+            lunch: 1.15,     // 11:00 - 14:59 (ピーク)
+            afternoon: 0.70, // 15:00 - 15:59 (アイドルタイム)
+            dinner: 1.25,    // 16:00 - 21:29 (ピーク)
+            latenight: 0.85  // 21:30 - 24:59
+        };
+
+        let activePresetType = 'weekend';
         let questTiers = [];
         for (let target = 20; target <= 130; target += 10) {
             questTiers.push({
@@ -647,27 +691,147 @@
             });
         }
 
-        // 時間帯グループ別需要係数（デフォルト: 土日祝・高需要）
-        let demandMultipliers = {
-            morning: 0.75,   // 08:00 - 10:59
-            lunch: 1.15,     // 11:00 - 13:59 (ピーク)
-            afternoon: 0.70, // 14:00 - 16:59 (アイドルタイム)
-            dinner: 1.25,    // 17:00 - 20:59 (ピーク)
-            latenight: 0.85  // 21:00 - 24:59
-        };
-
+        let demandMultipliers = { ...DEFAULT_DEMAND_MULTIPLIERS };
         let comparisonChartInstance = null;
+
+        // 保存対象となるフォーム要素のID一覧
+        const PERSISTED_FIELD_IDS = [
+            'daysCount', 'startHour', 'endHour',
+            'uberPace', 'uberBaseNormal', 'uberBasePeak',
+            'rocketPace', 'rocketBase', 'rocketRank',
+            'demaePace', 'demaeBaseNormal', 'demaeBasePeak',
+            'uberLunchPeakPattern',
+            'lunchA_r1', 'lunchA_r2', 'lunchA_r3', 'lunchA_r4',
+            'lunchB_r1', 'lunchB_r2', 'lunchB_r3',
+            'uberDinnerPeakPattern',
+            'dinnerA_r1', 'dinnerA_r2', 'dinnerA_r3', 'dinnerA_r4',
+            'dinnerB_r1', 'dinnerB_r2', 'dinnerB_r3',
+            'uberRainHours', 'uberRainQuestPerOrder'
+        ];
+
+        // ==========================================
+        // localStorage 自動保存・自動復元ロジック
+        // ==========================================
+        function saveStateToStorage() {
+            try {
+                const fields = {};
+                PERSISTED_FIELD_IDS.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        fields[id] = el.value;
+                    }
+                });
+
+                const statePayload = {
+                    version: 1,
+                    updatedAt: Date.now(),
+                    activePresetType,
+                    fields,
+                    demandMultipliers,
+                    questTiers
+                };
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(statePayload));
+                flashSaveBadge();
+            } catch (e) {
+                console.warn('localStorageへの保存に失敗しました:', e);
+            }
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return false;
+
+                // フォームフィールドの復元
+                if (parsed.fields) {
+                    PERSISTED_FIELD_IDS.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && parsed.fields[id] !== undefined && parsed.fields[id] !== null) {
+                            el.value = parsed.fields[id];
+                        }
+                    });
+                }
+
+                // スライダー数値ラベルの同期
+                syncSlider('uberPace', 'uberPaceVal');
+                syncSlider('rocketPace', 'rocketPaceVal');
+                syncSlider('demaePace', 'demaePaceVal');
+
+                // ピーククエストUIの表示切替復元
+                togglePeakPatternUI('Lunch');
+                togglePeakPatternUI('Dinner');
+
+                // プリセットボタンの見た目復元
+                if (parsed.activePresetType) {
+                    activePresetType = parsed.activePresetType;
+                    updatePresetButtonStyles(activePresetType);
+                }
+
+                // 需要倍率の復元
+                if (parsed.demandMultipliers && typeof parsed.demandMultipliers === 'object') {
+                    demandMultipliers = { ...DEFAULT_DEMAND_MULTIPLIERS, ...parsed.demandMultipliers };
+                }
+
+                // 日またぎクエスト報酬配列の復元
+                if (Array.isArray(parsed.questTiers) && parsed.questTiers.length > 0) {
+                    questTiers = [];
+                    for (let target = 20; target <= 130; target += 10) {
+                        const savedTier = parsed.questTiers.find(t => t.target === target);
+                        questTiers.push({
+                            target: target,
+                            reward: savedTier ? Math.max(0, parseInt(savedTier.reward, 10) || 0) : (DEFAULT_QUEST_REWARDS[target] || 0)
+                        });
+                    }
+                }
+
+                return true;
+            } catch (e) {
+                console.warn('localStorageからの復元に失敗しました:', e);
+                return false;
+            }
+        }
+
+        function flashSaveBadge() {
+            const badge = document.getElementById('saveStatusBadge');
+            if (!badge) return;
+            badge.innerHTML = '<i class="fa-solid fa-check"></i><span>保存しました</span>';
+            badge.classList.add('text-amber-300');
+            badge.classList.remove('text-emerald-400');
+
+            clearTimeout(window.__saveBadgeTimer);
+            window.__saveBadgeTimer = setTimeout(() => {
+                badge.innerHTML = '<i class="fa-solid fa-cloud-check"></i><span>自動保存済み</span>';
+                badge.classList.remove('text-amber-300');
+                badge.classList.add('text-emerald-400');
+            }, 1200);
+        }
+
+        function onInputChanged() {
+            saveStateToStorage();
+            runSimulation();
+        }
 
         // ==========================================
         // 初期化処理
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             initHourSelects();
+            const restored = loadStateFromStorage();
+            if (!restored) {
+                updatePresetButtonStyles('weekend');
+            }
             renderQuestTiers();
             renderDemandEditor();
             togglePeakPatternUI('Lunch');
             togglePeakPatternUI('Dinner');
             runSimulation();
+            if (!restored) {
+                saveStateToStorage();
+            }
         });
 
         function initHourSelects() {
@@ -729,7 +893,7 @@
             demandMultipliers[key] = parseFloat(val);
             const lbl = document.getElementById(`demLabel-${key}`);
             if (lbl) lbl.textContent = demandMultipliers[key].toFixed(2) + 'x';
-            runSimulation();
+            onInputChanged();
         }
 
         function togglePeakPatternUI(period) {
@@ -764,8 +928,7 @@
         // ==========================================
         // 環境プリセット適用（平日：月〜木 / 週末：金〜日）
         // ==========================================
-        function applyPreset(type) {
-            // ボタンのアクティブスタイル更新
+        function updatePresetButtonStyles(type) {
             document.querySelectorAll('.preset-btn').forEach(btn => {
                 btn.className = 'preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition text-center';
             });
@@ -773,6 +936,11 @@
             if (activeBtn) {
                 activeBtn.className = 'preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/20 transition text-center';
             }
+        }
+
+        function applyPreset(type) {
+            activePresetType = type;
+            updatePresetButtonStyles(type);
 
             if (type === 'weekday') {
                 // 平日（月〜木・4日間）
@@ -831,10 +999,30 @@
             }
 
             renderDemandEditor();
-            runSimulation();
+            onInputChanged();
         }
 
-        function resetToDefaults() {
+        // ==========================================
+        // リセットモーダル制御＆初期値復元
+        // ==========================================
+        function openResetModal() {
+            const modal = document.getElementById('resetConfirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetToDefaults() {
+            closeResetModal();
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+
             document.getElementById('daysCount').value = '3';
             document.getElementById('startHour').value = '10';
             document.getElementById('endHour').value = '22';
@@ -886,7 +1074,7 @@
             const tier = questTiers.find(t => t.target === target);
             if (tier) {
                 tier.reward = Math.max(0, parseInt(value, 10) || 0);
-                runSimulation();
+                onInputChanged();
             }
         }
 
@@ -974,7 +1162,7 @@
             const demaeBasePeak = parseFloat(document.getElementById('demaeBasePeak').value) || 0;
 
             // 1日あたりの各時間スロット（1時間単位）の期待値を計算
-            // ピーククエスト開催枠：昼4.0時間 (11:00〜15:00) / 夜5.5時間 (16:00〜21:30)
+            // ピーククエスト開催枠：昼4.0時間 (11:00〜15:00) / 夜5.5時間 (16:00〜21.5:00)
             const singleDaySlots = [];
             let totalLunchUberOrders = 0;
             let totalDinnerUberOrders = 0;
@@ -986,7 +1174,6 @@
                 const demMult = demandMultipliers[cat.type];
                 const uOrders = Math.min(6.5, uberPaceBase * (0.35 + 0.65 * demMult));
 
-                // スロット [h, h+1] と昼ピーク [11.0, 15.0] (4時間)、夜ピーク [16.0, 21.5] (5.5時間) の重複時間数を算出
                 const lunchOverlap = Math.max(0, Math.min(h + 1, 15.0) - Math.max(h, 11.0));
                 const dinnerOverlap = Math.max(0, Math.min(h + 1, 21.5) - Math.max(h, 16.0));
 
@@ -1064,7 +1251,6 @@
 
             // 各プランごとに、全期間（days日分）のスロット配分を最適化
             const evaluatedPlans = candidatePlans.map(plan => {
-                // 全期間分のスロット配列を生成
                 let allSlots = [];
                 for (let d = 0; d < days; d++) {
                     singleDaySlots.forEach(slot => {
@@ -1072,7 +1258,7 @@
                     });
                 }
 
-                // まず、単純にUberの方が他社より稼げる時間帯（uberAdvantage > 0）はすべてUberに割り当てる
+                // まず、単純にUberの方が他社より稼げる時間帯（uberAdvantage >= 0）はすべてUberに割り当てる
                 let currentUberOrders = 0;
                 allSlots.forEach(slot => {
                     if (slot.uberAdvantage >= 0) {
@@ -1084,11 +1270,11 @@
                 });
 
                 // 目標クエスト回数（plan.target）に届いていない場合、
-                // 「他社との差額損失（-uberAdvantage）が最も小さい時間帯」から順にUberへ切り替えていく（貪欲法による最適配分）
+                // 「他社との差額損失（-uberAdvantage）が最も小さい時間帯」から順にUberへ切り替えていく
                 if (plan.target > 0 && currentUberOrders < plan.target) {
                     const nonUberSlots = allSlots
                         .filter(s => s.assignedApp !== 'uber')
-                        .sort((a, b) => b.uberAdvantage - a.uberAdvantage); // 損失が少ない順（0に近い順）
+                        .sort((a, b) => b.uberAdvantage - a.uberAdvantage);
 
                     for (const slot of nonUberSlots) {
                         if (currentUberOrders >= plan.target) break;
@@ -1097,8 +1283,7 @@
                     }
                 }
 
-                // クエスト達成判定（期間内の総稼働時間で物理的に達成可能か）
-                const isAchievable = currentUberOrders >= plan.target - 0.01; // 浮動小数点誤差許容
+                const isAchievable = currentUberOrders >= plan.target - 0.01;
                 const actualQuestBonus = isAchievable ? plan.reward : 0;
 
                 // 日ごとの実際のUber稼働件数から昼・夜ピーククエスト達成報酬を正確に再集計
@@ -1111,7 +1296,6 @@
                     actualPeakBonusTotal += calcPeakQuestBonus(dayDinnerOrders, dinnerPattern, dinnerRewardsA, dinnerRewardsB);
                 }
 
-                // 集計
                 let uberBaseRev = 0;
                 let rocketRev = 0;
                 let demaeRev = 0;
@@ -1140,8 +1324,6 @@
 
                 const totalRevenue = Math.round(uberBaseRev + actualPeakBonusTotal + actualQuestBonus + rocketRev + demaeRev);
                 const avgHourly = Math.round(totalRevenue / totalHours);
-
-                // 1日あたりの代表タイムライン（Day 1の割り当て）を抽出
                 const representativeDaySlots = allSlots.filter(s => s.day === 1);
 
                 return {
@@ -1172,7 +1354,6 @@
                 }
             });
 
-            // UI描画更新
             updateBestBanner(bestPlan, evaluatedPlans, totalHours);
             updateComparisonChart(evaluatedPlans, bestPlan);
             updatePlanCards(evaluatedPlans, bestPlan);
@@ -1186,7 +1367,6 @@
             document.getElementById('bestTotalRevenue').textContent = `¥${bestPlan.totalRevenue.toLocaleString()}`;
             document.getElementById('bestAvgHourly').textContent = `¥${bestPlan.avgHourly.toLocaleString()}`;
 
-            // 使用アプリ構成判定
             const activeApps = [];
             if (bestPlan.uberHours > 0) activeApps.push('Uber');
             if (bestPlan.rocketHours > 0) activeApps.push('Rocket');
@@ -1197,9 +1377,7 @@
                 : `クエストなし（純粋単価優先）`;
             document.getElementById('bestPlanTitle').textContent = `${titlePrefix} × ${activeApps.join('・')}`;
 
-            // インサイト文章の自動生成（逆転現象の解説など）
             const highestQuestPlan = allPlans[allPlans.length - 1];
-            const noQuestPlan = allPlans[0];
             let insightText = '';
 
             if (bestPlan.target > 0 && highestQuestPlan && bestPlan.id !== highestQuestPlan.id) {
@@ -1220,7 +1398,6 @@
             }
             document.getElementById('bestPlanInsight').textContent = insightText;
 
-            // シェアバー更新
             const uPct = Math.round((bestPlan.uberHours / totalHours) * 100);
             const rPct = Math.round((bestPlan.rocketHours / totalHours) * 100);
             const dPct = Math.max(0, 100 - uPct - rPct);
@@ -1408,7 +1585,6 @@
             const tbody = document.getElementById('timelineTableBody');
             const slots = bestPlan.representativeDaySlots;
 
-            // クエスト達成のための1件あたり実質上乗せ価値を計算
             const questPerOrderValue = (bestPlan.target > 0 && bestPlan.isAchievable)
                 ? Math.round(bestPlan.actualQuestBonus / Math.max(1, bestPlan.uberTotalOrders))
                 : 0;
@@ -1441,7 +1617,6 @@
                     expectedHourly = Math.round(slot.dHourlyRev);
                 }
 
-                // 需要バッジ
                 const peakBadge = slot.cat.isPeak
                     ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">🔥${slot.cat.label}</span>`
                     : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[10px]">${slot.cat.label}</span>`;
